@@ -1,5 +1,5 @@
 """Employer Database SQL playground (Streamlit). Read-only: connects with a SELECT-only DB user."""
-import json, os, time
+import html, json, os, time
 from collections import deque
 
 import certifi
@@ -96,32 +96,39 @@ with st.sidebar:
         for table, cols in schema.items():
             st.markdown(f"**{table}**")
             st.caption("\n\n".join(f"{c}  ·  {t}" for c, t in cols))
-    st.caption("Built by Prabhjot Singh")
+    st.caption("Nine linked tables of employees, bonuses, projects and orders on a live MySQL-compatible database. Read-only.")
 
 # ---- main ----
-st.title("Employer database, queryable right here")
-st.caption("Built by Prabhjot Singh")
-st.write("Nine linked tables of employees, bonuses, projects and orders on a live MySQL-compatible database. "
-         "Pick a prepared query, edit it, or write your own. Suggestions appear as you type. Read-only, nothing to install.")
-
-st.subheader(q["title"])
-st.caption(f"{q['shows']}  ·  From {q['source']}")
+st.markdown("""<style>
+.block-container{padding-top:3.6rem;padding-bottom:1rem;max-width:100%}
+[data-testid="stSidebarHeader"]{height:2rem;min-height:0}
+[data-testid="stSidebarUserContent"]{padding-top:.5rem}
+.brand{font-size:1.6rem;font-weight:700;line-height:1;margin:0 0 .6rem}
+.brand span{font-size:.85rem;font-weight:400;opacity:.65;margin-left:.6rem}
+.qt{font-size:1.05rem;font-weight:600;line-height:1.25}
+.qs{font-size:.82rem;opacity:.65;margin:.1rem 0 .4rem}
+div[data-testid="stVerticalBlock"]{gap:.5rem}
+</style>""", unsafe_allow_html=True)
+st.markdown('<div class="brand">SQL-Playground<span>by Prabhjot Singh</span></div>', unsafe_allow_html=True)
+st.markdown(f'<div class="qt">{html.escape(q["title"])}</div><div class="qs">{html.escape(q["shows"])} · From {html.escape(q["source"])}</div>',
+            unsafe_allow_html=True)
 
 if st.session_state.get("last_q") != q["id"]:   # new query selected: clear old results
     st.session_state.last_q, st.session_state.result = q["id"], None
 
 ekey = f"ed_{q['id']}_{st.session_state.reset}"
 state = _editor(value=q["sql"], schema={t: [c for c, _ in cols] for t, cols in schema.items()},
-                height=260, key=ekey, default={"text": q["sql"], "runs": 0})
+                height=190, key=ekey, default={"text": q["sql"], "runs": 0})
 sql, runs = state["text"], state["runs"]
 
-c1, c2, _ = st.columns([1, 1, 5])
+c1, c2, c3 = st.columns([1.7, 1, 6], vertical_alignment="center")
 clicked = c1.button("Run query", type="primary")
+c3.caption("Ctrl/⌘ + Enter also runs · suggestions appear as you type · read-only")
 if c2.button("Reset"):
     st.session_state.reset += 1
     st.session_state.result = None
     st.rerun()
-st.caption("Ctrl/⌘ + Enter also runs the query.")
+
 
 seen = st.session_state.seen_runs
 shortcut = runs > seen.get(ekey, 0)
