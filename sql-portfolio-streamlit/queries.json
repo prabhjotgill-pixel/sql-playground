@@ -1,0 +1,137 @@
+[
+ {
+  "id": 1,
+  "level": "Beginner",
+  "title": "Top 3 paid IT/Finance staff in the ₹70K–1L band",
+  "shows": "WHERE with IN and BETWEEN, then ORDER BY and LIMIT.",
+  "topic": "Filtering",
+  "source": "01-filtering-data.md · Q20",
+  "sql": "SELECT *\nFROM employees\nWHERE department IN ('IT', 'Finance')\n  AND salary BETWEEN 70000 AND 100000\nORDER BY salary DESC\nLIMIT 3;"
+ },
+ {
+  "id": 2,
+  "level": "Beginner",
+  "title": "Pull the username out of every email",
+  "shows": "SUBSTRING_INDEX splits text on a delimiter.",
+  "topic": "String, Date & CASE",
+  "source": "07-string-date-and-case-functions.md · Q3",
+  "sql": "SELECT\n    SUBSTRING_INDEX(email, '@', 1) AS userName,\n    email\nFROM employees;"
+ },
+ {
+  "id": 3,
+  "level": "Beginner",
+  "title": "Salary spend per department in Mumbai",
+  "shows": "Filter rows first, then SUM per group.",
+  "topic": "Aggregates & GROUP BY",
+  "source": "02-aggregate-functions-and-group-by.md · Q10",
+  "sql": "SELECT department, SUM(salary) AS total_salary_expense\nFROM employees\nWHERE city = 'Mumbai'\nGROUP BY department;"
+ },
+ {
+  "id": 4,
+  "level": "Beginner",
+  "title": "Find duplicate email addresses",
+  "shows": "GROUP BY + HAVING COUNT(*) > 1, the classic duplicate check.",
+  "topic": "Aggregates & GROUP BY",
+  "source": "02-aggregate-functions-and-group-by.md · Q15",
+  "sql": "SELECT email, COUNT(*) AS duplicate_email_count\nFROM employees\nGROUP BY email\nHAVING duplicate_email_count > 1;"
+ },
+ {
+  "id": 5,
+  "level": "Intermediate",
+  "title": "Who works on which project, and in what role",
+  "shows": "Chained INNER JOIN across three tables.",
+  "topic": "JOINs",
+  "source": "03-joins.md · Q2",
+  "sql": "SELECT e.employee_name, ep.role, ep.project_id, p.project_name\nFROM employees e\nINNER JOIN employee_projects ep ON e.employee_id = ep.employee_id\nINNER JOIN projects p           ON ep.project_id = p.project_id;"
+ },
+ {
+  "id": 6,
+  "level": "Intermediate",
+  "title": "Employees who never received a bonus",
+  "shows": "LEFT JOIN + IS NULL (anti-join).",
+  "topic": "JOINs",
+  "source": "03-joins.md · Q5",
+  "sql": "SELECT e.employee_name AS employerName,\n       b.bonus_id      AS bonus_id,\n       b.bonus_amount\nFROM employees e\nLEFT JOIN bonuses b ON e.employee_id = b.employee_id\nWHERE b.bonus_id IS NULL;"
+ },
+ {
+  "id": 7,
+  "level": "Intermediate",
+  "title": "Employees on leave, with their manager’s name",
+  "shows": "SELF JOIN: employees joined to themselves.",
+  "topic": "JOINs",
+  "source": "03-joins.md · Q4",
+  "sql": "SELECT e.employee_name  AS employeName,\n       m.employee_name  AS managerName,\n       e.employment_status\nFROM employees e\nINNER JOIN employees m ON e.manager_id = m.employee_id\nWHERE e.employment_status = 'On Leave';"
+ },
+ {
+  "id": 8,
+  "level": "Intermediate",
+  "title": "Employees working on more than one project",
+  "shows": "JOIN, GROUP BY and HAVING together.",
+  "topic": "JOINs",
+  "source": "03-joins.md · Q7",
+  "sql": "SELECT e.employee_name,\n       COUNT(ep.project_id) AS total_project\nFROM employees e\nINNER JOIN employee_projects ep ON e.employee_id = ep.employee_id\nGROUP BY e.employee_id\nHAVING COUNT(ep.project_id) > 1;"
+ },
+ {
+  "id": 9,
+  "level": "Intermediate",
+  "title": "Label every employee Star / Active / Needs Attention",
+  "shows": "CASE where the order of conditions matters.",
+  "topic": "String, Date & CASE",
+  "source": "07-string-date-and-case-functions.md · Q15",
+  "sql": "SELECT\n    employee_name,\n    salary,\n    employment_status,\n    CASE\n        WHEN employment_status = 'Active' AND salary > 100000 THEN 'Star Employee'\n        WHEN employment_status = 'Active' THEN 'Active Employee'\n        ELSE 'Needs Attention'\n    END AS employee_label\nFROM employees;"
+ },
+ {
+  "id": 10,
+  "level": "Intermediate",
+  "title": "Earning more than their own department’s average",
+  "shows": "Correlated subquery, re-evaluated per row.",
+  "topic": "Subqueries",
+  "source": "04-subqueries.md · Q8",
+  "sql": "SELECT *\nFROM employees e\nWHERE salary > (\n    SELECT AVG(salary) AS average_salary\n    FROM employees e1\n    WHERE e1.department = e.department  -- reference to outer query\n);"
+ },
+ {
+  "id": 11,
+  "level": "Advanced",
+  "title": "Employees who earn more than their manager",
+  "shows": "Correlated subquery on a self-referencing table.",
+  "topic": "Subqueries",
+  "source": "04-subqueries.md · Q10",
+  "sql": "SELECT *\nFROM employees e\nWHERE salary > (\n    SELECT m.salary\n    FROM employees m\n    WHERE m.employee_id = e.manager_id\n);"
+ },
+ {
+  "id": 12,
+  "level": "Advanced",
+  "title": "Second-highest salary, tie-safe",
+  "shows": "DENSE_RANK() inside a derived table.",
+  "topic": "Window functions",
+  "source": "05-window-functions.md · Q5",
+  "sql": "SELECT *\nFROM (\n    SELECT *,\n        DENSE_RANK() OVER(ORDER BY salary DESC) AS ranking\n    FROM employees\n) t\nWHERE ranking = 2;"
+ },
+ {
+  "id": 13,
+  "level": "Advanced",
+  "title": "Running salary total inside each department",
+  "shows": "SUM() OVER (PARTITION BY … ORDER BY …).",
+  "topic": "Window functions",
+  "source": "05-window-functions.md · Q15",
+  "sql": "SELECT *,\n    SUM(salary) OVER(PARTITION BY department ORDER BY employee_id) AS running_total\nFROM employees;"
+ },
+ {
+  "id": 14,
+  "level": "Advanced",
+  "title": "Top 2 earners in every department",
+  "shows": "A CTE wraps RANK() so it can be filtered.",
+  "topic": "CTEs",
+  "source": "06-common-table-expressions.md · Q4",
+  "sql": "WITH ranked AS (\n    SELECT *, RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS ranking\n    FROM employees\n    WHERE department IS NOT NULL\n)\nSELECT *\nFROM ranked\nWHERE ranking <= 2;"
+ },
+ {
+  "id": 15,
+  "level": "Advanced",
+  "title": "Above department average, with department rank",
+  "shows": "Chained CTEs that each add one column.",
+  "topic": "CTEs",
+  "source": "06-common-table-expressions.md · Q5",
+  "sql": "WITH department_average AS (\n    SELECT *, AVG(salary) OVER (PARTITION BY department) AS average_salary\n    FROM employees\n    WHERE department IS NOT NULL\n),\ndepartment_ranking AS (\n    SELECT *, RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS ranking\n    FROM department_average\n)\nSELECT *\nFROM department_ranking\nWHERE salary > average_salary;"
+ }
+]
