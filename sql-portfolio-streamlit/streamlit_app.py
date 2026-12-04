@@ -131,7 +131,7 @@ if st.session_state.get("last_q") != q["id"]:   # new query selected: clear old 
 
 ekey = f"ed_{q['id']}_{st.session_state.reset}"
 state = _editor(value=q["sql"], schema={t: [c for c, _ in cols] for t, cols in schema.items()},
-                height=190, key=ekey, default={"text": q["sql"], "runs": 0})
+                height=252, key=ekey, default={"text": q["sql"], "runs": 0})
 sql, runs = state["text"], state["runs"]
 
 c1, c2, c3 = st.columns([1.2, 1, 7], vertical_alignment="center")
