@@ -28,6 +28,19 @@ cp .streamlit/secrets.toml.example .streamlit/secrets.toml   # then edit it (ssl
 streamlit run streamlit_app.py
 ```
 
+## Changing the prepared queries
+Edit `queries.json` (on GitHub: open the file, click the pencil icon, edit, *Commit changes*). Streamlit redeploys in about a minute. Each entry looks like:
+```json
+{ "id": 16, "level": "Advanced", "title": "Full question shown in the sidebar",
+  "shows": "One line on the SQL concept", "topic": "JOINs", "source": "my notes",
+  "sql": "SELECT *\nFROM employees\nLIMIT 5;" }
+```
+`id` must be unique, `level` must be Beginner, Intermediate or Advanced, and line breaks inside `sql` are written as `\n` (use `\"` for a double quote). Test the query in the app's editor first, then paste it in.
+Run `python seed.py --check-only` (with your DB variables set) to test every query in the file.
+
+## Editor
+`sql_editor/` is a small bundled code editor (Ace) with SQL colours and suggestions for keywords, tables and columns. Ctrl/⌘+Enter runs the query.
+
 ## Safeguards
 Read-only DB user (the real protection) · single SELECT/WITH/SHOW/DESCRIBE/EXPLAIN statement · blocks INTO OUTFILE, SLEEP, FOR UPDATE, hint comments · 5 s timeout · 500-row cap · 30 queries/min per browser session.
 

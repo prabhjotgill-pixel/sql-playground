@@ -6,13 +6,16 @@ import certifi
 import pandas as pd
 import pymysql
 import streamlit as st
+import streamlit.components.v1 as components
 
 from sqlguard import validate
 
 MAX_ROWS, TIMEOUT_MS, RATE_LIMIT, RATE_WINDOW = 500, 5000, 30, 60
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-st.set_page_config(page_title="Employer Database · SQL Playground", page_icon="🗄️", layout="wide")
+_editor = components.declare_component("sql_editor", path=os.path.join(HERE, "sql_editor"))
+
+st.set_page_config(page_title="Employer Database · SQL Playground by Prabhjot Singh", page_icon="🗄️", layout="wide")
 
 
 @st.cache_data
@@ -41,7 +44,7 @@ def load_schema():
                         "WHERE table_schema = DATABASE() ORDER BY table_name, ordinal_position")
             tables = {}
             for t, col, ty in cur.fetchall():
-                tables.setdefault(t, []).append(f"{col}  ·  {ty}")
+                tables.setdefault(t, []).append((col, ty))
             return tables
     finally:
         conn.close()
@@ -75,54 +78,65 @@ def rate_limited():
 
 queries = load_queries()
 st.session_state.setdefault("reset", 0)
+st.session_state.setdefault("result", None)
+st.session_state.setdefault("seen_runs", {})
+
+try:
+    schema = load_schema()
+except Exception:
+    schema = {}
 
 # ---- sidebar: prepared queries + schema ----
 with st.sidebar:
     st.header("Prepared queries")
-    level = st.radio("Level", ["Beginner", "Intermediate", "Advanced"], horizontal=False)
-    options = [q for q in queries if q["level"] == level]
-    q = st.selectbox("Query", options, format_func=lambda x: x["title"])
+    level = st.radio("Level", ["Beginner", "Intermediate", "Advanced"])
+    q = st.radio("Query", [x for x in queries if x["level"] == level], format_func=lambda x: x["title"])
     st.divider()
     with st.expander("Tables and columns"):
-        try:
-            for table, cols in load_schema().items():
-                st.markdown(f"**{table}**")
-                st.caption("\n\n".join(cols))
-        except Exception:
-            st.caption("Schema unavailable right now.")
+        for table, cols in schema.items():
+            st.markdown(f"**{table}**")
+            st.caption("\n\n".join(f"{c}  ·  {t}" for c, t in cols))
+    st.caption("Built by Prabhjot Singh")
 
 # ---- main ----
 st.title("Employer database, queryable right here")
+st.caption("Built by Prabhjot Singh")
 st.write("Nine linked tables of employees, bonuses, projects and orders on a live MySQL-compatible database. "
-         "Pick a prepared query, edit it, or write your own. Read-only, nothing to install.")
+         "Pick a prepared query, edit it, or write your own. Suggestions appear as you type. Read-only, nothing to install.")
 
 st.subheader(q["title"])
 st.caption(f"{q['shows']}  ·  From {q['source']}")
 
-sql = st.text_area("SQL", value=q["sql"], height=240, key=f"sql_{q['id']}_{st.session_state.reset}",
-                   label_visibility="collapsed")
+if st.session_state.get("last_q") != q["id"]:   # new query selected: clear old results
+    st.session_state.last_q, st.session_state.result = q["id"], None
+
+ekey = f"ed_{q['id']}_{st.session_state.reset}"
+state = _editor(value=q["sql"], schema={t: [c for c, _ in cols] for t, cols in schema.items()},
+                height=260, key=ekey, default={"text": q["sql"], "runs": 0})
+sql, runs = state["text"], state["runs"]
+
 c1, c2, _ = st.columns([1, 1, 5])
-run = c1.button("Run query", type="primary")
+clicked = c1.button("Run query", type="primary")
 if c2.button("Reset"):
     st.session_state.reset += 1
+    st.session_state.result = None
     st.rerun()
+st.caption("Ctrl/⌘ + Enter also runs the query.")
 
-if run:
+seen = st.session_state.seen_runs
+shortcut = runs > seen.get(ekey, 0)
+seen[ekey] = runs
+
+if clicked or shortcut:
     err = validate(sql)
     if err:
-        st.error(err)
+        st.session_state.result = ("error", err)
     elif rate_limited():
-        st.error("Too many queries, give it a minute and try again.")
+        st.session_state.result = ("error", "Too many queries, give it a minute and try again.")
     else:
         try:
             with st.spinner("Running…"):
-                df, truncated, ms = run_query(sql)
-            note = f" · showing the first {MAX_ROWS}" if truncated else ""
-            st.caption(f"{len(df)}{'+' if truncated else ''} rows · {ms} ms{note}")
-            if df.empty:
-                st.info("The query ran but returned no rows.")
-            else:
-                st.dataframe(df, width="stretch", hide_index=True)
+                st.session_state.result = ("ok", *run_query(sql))
         except pymysql.MySQLError as e:
             code = e.args[0] if e.args else 0
             msg = e.args[1] if len(e.args) > 1 else str(e)
@@ -130,8 +144,19 @@ if run:
                 msg = f"Query stopped after {TIMEOUT_MS // 1000}s. Try narrowing it down."
             if code in (2003, 2013, 2006):
                 msg = "Couldn't reach the database. Try again in a few seconds."
-            st.error(msg)
+            st.session_state.result = ("error", msg)
         except Exception:
-            st.error("Something went wrong running that query.")
-else:
+            st.session_state.result = ("error", "Something went wrong running that query.")
+
+res = st.session_state.result
+if res is None:
     st.caption("Results appear here after you run a query.")
+elif res[0] == "error":
+    st.error(res[1])
+else:
+    _, df, truncated, ms = res
+    st.caption(f"{len(df)}{'+' if truncated else ''} rows · {ms} ms" + (f" · showing the first {MAX_ROWS}" if truncated else ""))
+    if df.empty:
+        st.info("The query ran but returned no rows.")
+    else:
+        st.dataframe(df, width="stretch", hide_index=True)

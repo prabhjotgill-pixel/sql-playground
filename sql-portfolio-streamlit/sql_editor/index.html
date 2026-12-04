@@ -1,0 +1,45 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;height:100%;background:transparent}#ed{position:absolute;inset:0;border-radius:8px;border:1px solid #8884;font-size:14px}</style>
+<script src="ace.js"></script><script src="ext-language_tools.js"></script><script src="mode-sql.js"></script>
+<script src="theme-tomorrow_night.js"></script><script src="theme-chrome.js"></script>
+</head><body><div id="ed"></div>
+<script>
+const KW = "SELECT FROM WHERE GROUP BY HAVING ORDER LIMIT OFFSET DISTINCT AS JOIN INNER LEFT RIGHT CROSS OUTER ON AND OR NOT IN EXISTS BETWEEN LIKE IS NULL CASE WHEN THEN ELSE END WITH OVER PARTITION UNION ALL ANY ASC DESC COUNT SUM AVG MIN MAX ROW_NUMBER RANK DENSE_RANK LAG LEAD UPPER LOWER LENGTH CONCAT SUBSTRING SUBSTRING_INDEX LEFT RIGHT REPLACE TRIM CURDATE DATEDIFF DATE_FORMAT YEAR MONTH MONTHNAME DAYNAME TIMESTAMPDIFF DATE_SUB INTERVAL COALESCE IFNULL ROUND".split(" ");
+const send = (type, data) => window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type }, data), "*");
+let editor, runs = 0, timer, schema = {}, lastDark = null;
+
+function push() { send("streamlit:setComponentValue", { value: { text: editor.getValue(), runs }, dataType: "json" }); }
+
+function init(a) {
+  schema = a.schema || {};
+  editor = ace.edit("ed");
+  editor.session.setMode("ace/mode/sql");
+  editor.setValue(a.value, -1);
+  editor.setOptions({ useWorker: false, showPrintMargin: false, tabSize: 4, wrap: true, fontFamily: "JetBrains Mono, Menlo, monospace",
+    enableBasicAutocompletion: true, enableLiveAutocompletion: true });
+  editor.completers = [{
+    getCompletions(ed, session, pos, prefix, cb) {
+      const text = ed.getValue().toLowerCase(), out = [];
+      for (const [t, cols] of Object.entries(schema)) {
+        const used = text.includes(t.toLowerCase());
+        out.push({ caption: t, value: t, meta: "table", score: used ? 900 : 800 });
+        cols.forEach(c => out.push({ caption: c, value: c, meta: "column · " + t, score: used ? 1000 : 500 }));
+      }
+      KW.forEach(k => out.push({ caption: k, value: k, meta: "keyword", score: 600 }));
+      cb(null, out);
+    }
+  }];
+  editor.commands.addCommand({ name: "run", bindKey: { win: "Ctrl-Enter", mac: "Command-Enter" }, exec() { runs++; push(); } });
+  editor.on("change", () => { clearTimeout(timer); timer = setTimeout(push, 250); });
+  send("streamlit:setFrameHeight", { height: a.height });
+}
+
+window.addEventListener("message", e => {
+  if (e.data.type !== "streamlit:render") return;
+  const dark = (e.data.theme && e.data.theme.base === "dark");
+  if (!editor) init(e.data.args);
+  if (dark !== lastDark) { lastDark = dark; editor.setTheme(dark ? "ace/theme/tomorrow_night" : "ace/theme/chrome"); }
+});
+send("streamlit:componentReady", { apiVersion: 1 });
+</script></body></html>
