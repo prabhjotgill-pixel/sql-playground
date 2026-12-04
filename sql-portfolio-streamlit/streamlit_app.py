@@ -100,18 +100,31 @@ with st.sidebar:
 
 # ---- main ----
 st.markdown("""<style>
-.block-container{padding-top:3.6rem;padding-bottom:1rem;max-width:100%}
+.block-container{padding:3.6rem 2rem 1.5rem;max-width:1200px;margin-left:auto;margin-right:auto}
 [data-testid="stSidebarHeader"]{height:2rem;min-height:0}
 [data-testid="stSidebarUserContent"]{padding-top:.5rem}
-.brand{font-size:1.6rem;font-weight:700;line-height:1;margin:0 0 .6rem}
+div[data-testid="stVerticalBlock"]{gap:.8rem}
+.brand{font-size:1.7rem;font-weight:700;line-height:1.1;margin:0 0 .5rem}
 .brand span{font-size:.85rem;font-weight:400;opacity:.65;margin-left:.6rem}
-.qt{font-size:1.05rem;font-weight:600;line-height:1.25}
-.qs{font-size:.82rem;opacity:.65;margin:.1rem 0 .4rem}
-div[data-testid="stVerticalBlock"]{gap:.5rem}
+.qt{font-size:1.1rem;font-weight:600;line-height:1.35;margin-top:.5rem}
+.ql{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--primary-color,#d6455d);border:1px solid currentColor;border-radius:5px;padding:.05rem .45rem;margin-right:.55rem;vertical-align:.12em}
+.qs{font-size:.88rem;opacity:.65;margin:.3rem 0 .2rem}
+.hint{font-size:.85rem;opacity:.6}
+.tip{display:none;font-size:.85rem;opacity:.7;padding:.5rem .75rem;border-radius:8px;border:1px dashed rgba(128,128,128,.5)}
+@media (max-width:640px){
+  .block-container{padding:3.4rem 1rem 1rem}
+  .brand{font-size:1.45rem}.brand span{display:block;margin:.2rem 0 0}
+  .qt{font-size:1.02rem}
+  .hint{display:none}.tip{display:block}
+  div[data-testid="stHorizontalBlock"]{flex-wrap:nowrap;gap:.6rem}
+  div[data-testid="stColumn"]{min-width:0!important;width:auto!important;flex:0 0 auto!important}
+}
 </style>""", unsafe_allow_html=True)
 st.markdown('<div class="brand">SQL-Playground<span>by Prabhjot Singh</span></div>', unsafe_allow_html=True)
-st.markdown(f'<div class="qt">{html.escape(q["title"])}</div><div class="qs">{html.escape(q["shows"])} · From {html.escape(q["source"])}</div>',
-            unsafe_allow_html=True)
+st.markdown('<div class="tip">☰ Tap the arrow at the top left to choose another question.</div>', unsafe_allow_html=True)
+st.markdown(f'<div class="qt"><span class="ql">Ques</span>{html.escape(q["title"])}</div>'
+            f'<div class="qs">{html.escape(q["shows"])}</div>', unsafe_allow_html=True)
 
 if st.session_state.get("last_q") != q["id"]:   # new query selected: clear old results
     st.session_state.last_q, st.session_state.result = q["id"], None
@@ -121,9 +134,9 @@ state = _editor(value=q["sql"], schema={t: [c for c, _ in cols] for t, cols in s
                 height=190, key=ekey, default={"text": q["sql"], "runs": 0})
 sql, runs = state["text"], state["runs"]
 
-c1, c2, c3 = st.columns([1.7, 1, 6], vertical_alignment="center")
+c1, c2, c3 = st.columns([1.2, 1, 7], vertical_alignment="center")
 clicked = c1.button("Run query", type="primary")
-c3.caption("Ctrl/⌘ + Enter also runs · suggestions appear as you type · read-only")
+c3.markdown('<div class="hint">Ctrl/⌘ + Enter to Run Query</div>', unsafe_allow_html=True)
 if c2.button("Reset"):
     st.session_state.reset += 1
     st.session_state.result = None
