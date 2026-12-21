@@ -1,5 +1,5 @@
-"""SQL playground for business & finance analytics (Streamlit). Read-only: connects with a SELECT-only DB user."""
-import json, os, time
+"""SQL Playground (Streamlit). Read-only: connects with a SELECT-only DB user."""
+import html, json, os, time
 from collections import deque
 
 import certifi
@@ -17,7 +17,23 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 _editor = components.declare_component("sql_editor", path=os.path.join(HERE, "sql_editor"))
 
-st.set_page_config(page_title="SQL Playground for Business & Finance Analytics · Prabhjot Singh", page_icon="🗄️", layout="wide")
+st.set_page_config(page_title="SQL Playground · Prabhjot Singh", page_icon="🗄️", layout="wide")
+
+# Visual polish. Streamlit's own markup can change between versions, so these rules only adjust spacing and type.
+st.markdown("""<style>
+@import url('https://fonts.googleapis.com/css2?family=Newsreader:wght@500;600&display=swap');
+.block-container, [data-testid="stMainBlockContainer"] { padding-top: 2rem; padding-bottom: 3rem; }
+@media (max-width: 640px) { .block-container, [data-testid="stMainBlockContainer"] { padding-top: 3.5rem; } }
+footer { visibility: hidden; }
+[data-testid="stSidebarHeader"] { height: 2rem; min-height: 0; padding-bottom: 0; }
+[data-testid="stSidebar"] h2 { font-size: 1.05rem; font-weight: 600; }
+.pg-title { font-family: "Newsreader", Georgia, serif; font-size: 2.5rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.1; margin: 0; }
+.pg-byline { margin: 0.3rem 0 1.8rem 0; font-size: 0.9rem; opacity: 0.6; }
+.q-title { font-family: "Newsreader", Georgia, serif; font-size: 1.6rem; font-weight: 600; line-height: 1.25; margin: 0 0 0.8rem 0; }
+.q-ask { border-left: 3px solid #2FA084; padding: 0.15rem 0 0.15rem 0.9rem; margin: 0 0 0.7rem 0; font-size: 1.05rem; line-height: 1.5; max-width: 70ch; }
+.q-note { margin: 0 0 1rem 0; font-size: 0.85rem; line-height: 1.5; opacity: 0.65; max-width: 70ch; }
+.stButton > button { border-radius: 6px; font-weight: 600; }
+</style>""", unsafe_allow_html=True)
 
 
 @st.cache_data
@@ -100,19 +116,14 @@ with st.sidebar:
         for table, cols in schema.items():
             st.markdown(f"**{table}**")
             st.caption("\n\n".join(f"{c}  ·  {t}" for c, t in cols))
-    st.caption("Built by Prabhjot Singh")
 
 # ---- main ----
-st.title("SQL playground for business & finance analytics")
-st.caption("Built by Prabhjot Singh")
-st.write("Nine linked tables of employees, bonuses, salary history, projects, clients and orders on a live MySQL-compatible database "
-         "(amounts in ₹). Start with the Finance & business analytics track, or practise core SQL in the fundamentals track. "
-         "Pick a prepared query, edit it, or write your own. Suggestions appear as you type. Read-only, nothing to install.")
+st.markdown('<h1 class="pg-title">SQL Playground</h1><div class="pg-byline">Built by Prabhjot Singh</div>', unsafe_allow_html=True)
 
-st.subheader(q["title"])
-if q.get("business"):
-    st.markdown(f"**Business question:** {q['business']}")
-st.caption(f"{q['shows']}  ·  {q['source']}")
+_esc = lambda text: html.escape(str(text))
+st.markdown(f'<h2 class="q-title">{_esc(q["title"])}</h2>'
+            + (f'<div class="q-ask">{_esc(q["business"])}</div>' if q.get("business") else "")
+            + f'<div class="q-note">{_esc(q["shows"])}<br>{_esc(q["source"])}</div>', unsafe_allow_html=True)
 
 if st.session_state.get("last_q") != q["id"]:   # new query selected: clear old results
     st.session_state.last_q, st.session_state.result = q["id"], None
