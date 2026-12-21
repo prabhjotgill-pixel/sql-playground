@@ -1,4 +1,4 @@
-"""Read-only SQL guard (same rules as the Flask version)."""
+"""Read-only SQL guard: a second layer of defence. The real protection is the SELECT-only database user."""
 import re
 
 MAX_LEN = 5000
